@@ -20,7 +20,7 @@ const COA_IMAGES=[{product:"NAD+",strength:1000,path:"assets/nad-1000mg-coa.png"
 const strengthNumber=value=>Number.parseFloat(value)||0;
 const retailPackTiers={
   one:{vials:1,label:"1 vial",discount:"Regular MSRP",discountRate:0},
-  three:{vials:3,label:"3 vials",discount:"25% off",discountRate:0.25},
+  three:{vials:3,label:"3 vials",discount:"15% off",discountRate:0.15},
   five:{vials:5,label:"5 vials",discount:"50% off",discountRate:0.50}
 };
 const tabletTierInfo={one:{vials:100,label:"100 tablets",discount:"One sealed package",discountRate:0}};
