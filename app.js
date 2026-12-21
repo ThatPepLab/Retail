@@ -21,8 +21,30 @@ const strengthNumber=value=>Number.parseFloat(value)||0;
 const retailPackTiers={
   one:{vials:1,label:"1 vial",discount:"Regular MSRP",discountRate:0},
   three:{vials:3,label:"3 vials",discount:"15% off",discountRate:0.15},
-  five:{vials:5,label:"5 vials",discount:"50% off",discountRate:0.50}
+  five:{vials:5,label:"5 vials",discount:"30% off",discountRate:0.30}
 };
+
+// Reject package settings that reverse totals or remove the per-vial savings.
+function validRetailPackTiers(tiers){
+  const sorted=Object.values(tiers).sort((a,b)=>a.vials-b.vials);
+  return sorted.every((tier,index)=>{
+    if(!Number.isFinite(tier.vials)||tier.vials<=0||!Number.isFinite(tier.discountRate)||tier.discountRate<0||tier.discountRate>=1)return false;
+    if(!index)return true;
+    const previous=sorted[index-1];
+    return tier.vials>previous.vials
+      && tier.vials*(1-tier.discountRate)>previous.vials*(1-previous.discountRate)
+      && tier.discountRate>previous.discountRate;
+  });
+}
+if(!validRetailPackTiers(retailPackTiers)){
+  console.error("Invalid retail package discounts; restoring 1/3/5-vial defaults.");
+  Object.assign(retailPackTiers,{
+    one:{vials:1,label:"1 vial",discount:"Regular MSRP",discountRate:0},
+    three:{vials:3,label:"3 vials",discount:"15% off",discountRate:0.15},
+    five:{vials:5,label:"5 vials",discount:"30% off",discountRate:0.30}
+  });
+}
+
 const tabletTierInfo={one:{vials:100,label:"100 tablets",discount:"One sealed package",discountRate:0}};
 const AUTO_BAC_PRICE=10;
 const PREMIXED_PRICE=10;
