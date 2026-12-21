@@ -95,13 +95,38 @@ function retailAvailability(product,strength){
   if(incoming)return{state:"coming-soon",label:`${incomingQuantity?incomingQuantity+" ":""}COMING SOON`,quantity:0,incoming};
   return{state:"request",label:"REQUEST",quantity:0,incoming:null};
 }
-function highestPriceItem(product,strength){
+function unadjustedPriceItem(product,strength){
   const prices=listedInventory(product.name,strength)?.retailPrices;
   if(prices)return{strength,retail:prices,inventoryPriced:true};
   const candidates=productItems(product).filter(item=>item.strength===strength);
   if(!candidates.length)return null;
   const one=Math.max(...candidates.map(item=>Number(item.retail?.one)||0));
   return {strength,restocksQuickly:candidates.some(item=>item.restocksQuickly),retail:{one}};
+}
+// Each higher listed strength must be at least $10 above the previous one.
+const RETAIL_STRENGTH_PRICE_STEP=10;
+function highestPriceItem(product,strength){
+  const selected=unadjustedPriceItem(product,strength);
+  if(!selected)return null;
+  const targetAmount=strengthNumber(strength);
+  if(!targetAmount||isBacWater(product.name)||isSpecialOrderProduct(product.name))return selected;
+  const strengths=[...new Set([...carriedStrengths(product),strength])]
+    .filter(value=>strengthNumber(value)>0&&strengthNumber(value)<=targetAmount)
+    .sort((a,b)=>strengthNumber(a)-strengthNumber(b));
+  let previousPrice=null,previousAmount=null;
+  for(const value of strengths){
+    const item=unadjustedPriceItem(product,value);
+    if(!item)continue;
+    const rawPrice=item.inventoryPriced?Number(item.retail.one):roundRetailPrice(item.retail.one);
+    if(!Number.isFinite(rawPrice)||rawPrice<=0)continue;
+    const amount=strengthNumber(value);
+    const minimum=previousPrice===null?rawPrice:previousPrice+(amount>previousAmount?RETAIL_STRENGTH_PRICE_STEP:0);
+    const one=Math.round(Math.max(rawPrice,minimum)*100)/100;
+    if(value===strength)return {...selected,retail:{...selected.retail,one},inventoryPriced:true};
+    previousPrice=one;
+    previousAmount=amount;
+  }
+  return selected;
 }
 function productAvailableInShoppingMode(product){return carriedStrengths(product).length>0}
 function shoppingProducts(){return state.products.filter(productAvailableInShoppingMode)}
